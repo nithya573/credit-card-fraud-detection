@@ -127,7 +127,11 @@ def load_dataset():
     if _dataset_cache is not None and _dataset_cache[0] == cache_key:
         return _dataset_cache[1]
 
-    df = pd.read_csv(DATA_PATH, usecols=["Time", "Amount", "Class"])
+    df = pd.read_csv(
+        DATA_PATH,
+        usecols=["Time", "Amount", "Class"],
+        dtype={"Time": "float32", "Amount": "float32", "Class": "int8"}
+    )
 
     if df.empty:
         raise ValueError("The dataset is empty.")
