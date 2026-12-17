@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+
+# Exceeds GitHub 100MB limit; data/creditcard.csv.zip is tracked and auto-extracted on startup
+data/creditcard.csv

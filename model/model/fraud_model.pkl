@@ -1,0 +1,127 @@
+
+from flask import Flask, render_template, request, jsonify
+import pandas as pd
+import joblib
+import os
+from io import BytesIO
+
+app = Flask(__name__)
+
+# Maximum CSV upload size: 20 MB
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+
+# Load trained model
+MODEL_PATH = "model/fraud_model.pkl"
+
+if not os.path.exists(MODEL_PATH):
+    raise FileNotFoundError(
+        "Model not found. Run train_model.py first."
+    )
+
+saved_data = joblib.load(MODEL_PATH)
+model = saved_data["model"]
+features = saved_data["features"]
+
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+@app.route("/api/predict", methods=["POST"])
+def predict():
+
+    try:
+        # Get uploaded CSV file
+        if "file" not in request.files:
+            return jsonify({
+                "error": "Please upload a CSV file."
+            }), 400
+
+        file = request.files["file"]
+
+        if not file.filename.lower().endswith(".csv"):
+            return jsonify({
+                "error": "Only CSV files are allowed."
+            }), 400
+
+        # Read CSV
+        data = pd.read_csv(BytesIO(file.read()))
+
+        if data.empty:
+            return jsonify({
+                "error": "The uploaded CSV is empty."
+            }), 400
+
+        # Validate required columns
+        missing = [
+            col for col in features
+            if col not in data.columns
+        ]
+
+        if missing:
+            return jsonify({
+                "error": "Missing required columns: "
+                         + ", ".join(missing)
+            }), 400
+
+        # Select features in training order
+        X = data[features].copy()
+
+        # Validate numeric data
+        X = X.apply(pd.to_numeric, errors="coerce")
+
+        if X.isnull().any().any():
+            return jsonify({
+                "error": "CSV contains missing or invalid values."
+            }), 400
+
+        # Predict
+        predictions = model.predict(X)
+        probabilities = model.predict_proba(X)[:, 1]
+
+        # Prepare results
+        results = []
+
+        for i in range(len(data)):
+            results.append({
+                "transaction": i + 1,
+                "amount": float(X.iloc[i]["Amount"]),
+                "prediction": (
+                    "FRAUD"
+                    if predictions[i] == 1
+                    else "LEGITIMATE"
+                ),
+                "fraud_probability": round(
+                    float(probabilities[i]) * 100, 2
+                )
+            })
+
+        fraud_count = int(sum(predictions))
+        total_count = len(predictions)
+        legitimate_count = total_count - fraud_count
+
+        return jsonify({
+            "success": True,
+            "total": total_count,
+            "fraud": fraud_count,
+            "legitimate": legitimate_count,
+            "results": results[:100],
+            "showing": min(total_count, 100)
+        })
+
+    except Exception as e:
+        return jsonify({
+            "error": str(e)
+        }), 500
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({
+        "error": "File is too large. Maximum size is 20 MB."
+    }), 413
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

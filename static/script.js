@@ -1,0 +1,742 @@
+// ==========================================
+// SENTINELPAY — CREDIT CARD FRAUD DASHBOARD JS
+// ==========================================
+
+let donutChart = null;
+let trendChart = null;
+let amountBarChart = null;
+let analyticsTrendChart = null;
+
+const get = (id) => document.getElementById(id);
+
+const VIEW_SUBTITLES = {
+    dashboard: "Real-Time AI Risk Monitoring & Transaction Intelligence",
+    detection: "Live Single-Transaction & Batch CSV Fraud Scanner",
+    transactions: "Filter, Sort & Inspect All Dataset Transactions",
+    analytics: "Model Performance, Amount Tiers & Chronological Fraud Trends",
+    dataset: "Live Dataset Statistics, Model Metadata & Feature Schema",
+    about: "System Architecture, Preprocessing Pipeline & Live API Health"
+};
+
+function formatAmount(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function showToast(message) {
+    const toast = get("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+// ------------------------------------------
+// VIEW / SIDEBAR NAVIGATION
+// ------------------------------------------
+function switchView(viewName) {
+    const target = VIEW_SUBTITLES[viewName] ? viewName : "dashboard";
+
+    document.querySelectorAll(".view").forEach((el) => {
+        el.classList.toggle("active", el.id === `view-${target}`);
+    });
+
+    document.querySelectorAll("#sidebarNav .nav-link").forEach((link) => {
+        link.classList.toggle("active", link.dataset.view === target);
+    });
+
+    const subtitle = get("viewSubtitle");
+    if (subtitle) {
+        subtitle.textContent = VIEW_SUBTITLES[target];
+    }
+
+    if (window.location.hash !== `#${target}`) {
+        history.replaceState(null, "", `#${target}`);
+    }
+
+    if (target === "about") {
+        loadHealth();
+    } else if (target === "transactions") {
+        loadTransactionsExplorer();
+    }
+}
+
+function initNavigation() {
+    document.querySelectorAll("#sidebarNav .nav-link").forEach((link) => {
+        link.addEventListener("click", (e) => {
+            e.preventDefault();
+            switchView(link.dataset.view);
+        });
+    });
+
+    const quickBtn = get("quickDetectBtn");
+    if (quickBtn) {
+        quickBtn.addEventListener("click", () => switchView("detection"));
+    }
+
+    document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.jump));
+    });
+
+    const initialHash = window.location.hash.replace("#", "");
+    const hashMap = {
+        dashboard: "dashboard",
+        detection: "detection",
+        transactions: "transactions",
+        analytics: "analytics",
+        dataset: "dataset",
+        about: "about"
+    };
+    if (hashMap[initialHash]) {
+        switchView(hashMap[initialHash]);
+    }
+}
+
+// ------------------------------------------
+// DASHBOARD & ANALYTICS DATA
+// ------------------------------------------
+async function loadDashboard() {
+    try {
+        const response = await fetch("/api/dashboard");
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to load dashboard");
+        }
+
+        get("date").textContent = new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+
+        // Dashboard KPIs
+        get("total").textContent = Number(data.total || 0).toLocaleString("en-IN");
+        get("normal").textContent = Number(data.normal || 0).toLocaleString("en-IN");
+        get("fraud").textContent = Number(data.fraud || 0).toLocaleString("en-IN");
+        get("rate").textContent = Number(data.fraud_rate || 0).toFixed(2) + "%";
+        get("normalCount").textContent = Number(data.normal || 0).toLocaleString("en-IN");
+        get("fraudCount").textContent = Number(data.fraud || 0).toLocaleString("en-IN");
+
+        // Sidebar model pill
+        const accText = data.accuracy != null ? `${Number(data.accuracy).toFixed(2)}%` : "--%";
+        if (get("sidebarModelType")) get("sidebarModelType").textContent = data.model_type || "Pipeline";
+        if (get("sidebarAccuracy")) get("sidebarAccuracy").textContent = `Accuracy: ${accText}`;
+
+        // Analytics KPIs
+        if (get("analyticsAccuracy")) get("analyticsAccuracy").textContent = accText;
+        if (get("analyticsSafeAvg")) get("analyticsSafeAvg").textContent = formatAmount(data.safe_avg_amount);
+        if (get("analyticsFraudAvg")) get("analyticsFraudAvg").textContent = formatAmount(data.fraud_avg_amount);
+        if (get("analyticsMaxAmount")) get("analyticsMaxAmount").textContent = formatAmount(data.max_amount);
+
+        // Dataset Info view
+        if (get("dsTotal")) get("dsTotal").textContent = Number(data.total || 0).toLocaleString("en-IN");
+        if (get("dsModelType")) get("dsModelType").textContent = data.model_type || "Pipeline";
+        if (get("dsAccuracy")) get("dsAccuracy").textContent = accText;
+        if (get("dsFeatureCount")) get("dsFeatureCount").textContent = data.feature_count || 30;
+        renderFeatureTags(data.features || []);
+
+        // Tables & Charts
+        displayTransactions(data.recent || []);
+        overviewState.normal = data.normal || 0;
+        overviewState.fraud = data.fraud || 0;
+        overviewState.source = "Dataset";
+        renderOverviewDonut();
+        createTrendChart("trendChart", data.trend || [], (c) => { trendChart = c; }, trendChart);
+        createTrendChart("analyticsTrendChart", data.trend || [], (c) => { analyticsTrendChart = c; }, analyticsTrendChart);
+        createAmountBarChart(data.amount_buckets || { labels: [], safe: [], fraud: [] });
+
+    } catch (error) {
+        console.error("Dashboard error:", error);
+        showToast("Could not load dashboard data.");
+    }
+}
+
+function renderFeatureTags(features) {
+    const container = get("featureTags");
+    if (!container) return;
+    container.innerHTML = features
+        .map((f) => `<span class="feature-tag">${f}</span>`)
+        .join("");
+}
+
+function displayTransactions(transactions) {
+    const table = get("transactions");
+    if (!table) return;
+
+    if (transactions.length === 0) {
+        table.innerHTML = `<tr><td colspan="4">No transaction records available</td></tr>`;
+        return;
+    }
+
+    table.innerHTML = transactions.map((item) => {
+        const isFraud = item.status === "Fraud";
+        return `
+            <tr>
+                <td>#${item.id}</td>
+                <td>${Number(item.time || 0).toFixed(2)}</td>
+                <td>${formatAmount(item.amount)}</td>
+                <td>
+                    <span class="status ${isFraud ? "fraud" : "safe"}">
+                        ${isFraud ? "Fraud" : "Safe"}
+                    </span>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+// ------------------------------------------
+// CHARTS
+// ------------------------------------------
+const overviewState = {
+    normal: 0,
+    fraud: 0,
+    source: "Dataset",
+    logScale: true
+};
+
+function renderOverviewDonut() {
+    const { normal, fraud, source, logScale } = overviewState;
+    const total = normal + fraud;
+    const fraudPct = total > 0 ? (fraud / total) * 100 : 0;
+    const safePct = total > 0 ? (normal / total) * 100 : 0;
+
+    if (get("overviewSourceChip")) get("overviewSourceChip").textContent = source;
+    if (get("toggleDonutScaleBtn")) {
+        get("toggleDonutScaleBtn").textContent = logScale ? "Log Scale" : "Exact Scale";
+    }
+    if (get("donutCenterValue")) get("donutCenterValue").textContent = `${fraudPct.toFixed(2)}%`;
+    if (get("donutCenterLabel")) get("donutCenterLabel").textContent = `${total.toLocaleString("en-IN")} Total`;
+    if (get("normalCount")) get("normalCount").textContent = `${normal.toLocaleString("en-IN")} (${safePct.toFixed(2)}%)`;
+    if (get("fraudCount")) get("fraudCount").textContent = `${fraud.toLocaleString("en-IN")} (${fraudPct.toFixed(2)}%)`;
+
+    createDonutChart(normal, fraud, logScale);
+}
+
+function createDonutChart(normal, fraud, logScale = true) {
+    const canvas = get("donutChart");
+    if (!canvas || typeof Chart === "undefined") return;
+    if (donutChart) donutChart.destroy();
+
+    const realValues = [normal, fraud];
+    const total = normal + fraud;
+    const plotValues = logScale
+        ? [normal > 0 ? Math.log10(normal + 1) : 0, fraud > 0 ? Math.log10(fraud + 1) : 0]
+        : realValues;
+
+    donutChart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: ["Legitimate", "Fraudulent"],
+            datasets: [{
+                data: plotValues,
+                backgroundColor: ["#1fe39b", "#ff4567"],
+                borderColor: "#0d1636",
+                borderWidth: 3,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "70%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { color: "#c5c9d8", padding: 16 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => {
+                            const count = realValues[ctx.dataIndex] || 0;
+                            const pct = total > 0 ? ((count / total) * 100).toFixed(2) : "0.00";
+                            return ` ${ctx.label}: ${count.toLocaleString("en-IN")} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function createTrendChart(canvasId, values, setRef, existingChart) {
+    const canvas = get(canvasId);
+    if (!canvas || typeof Chart === "undefined") return;
+    if (existingChart) existingChart.destroy();
+
+    const chart = new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: values.map((_, idx) => `Period ${idx + 1}`),
+            datasets: [{
+                label: "Fraud Cases",
+                data: values,
+                borderColor: "#a76bff",
+                backgroundColor: "rgba(167, 107, 255, 0.16)",
+                fill: true,
+                tension: 0.38,
+                pointRadius: 4,
+                pointBackgroundColor: "#a76bff"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: "#c5c9d8" } }
+            },
+            scales: {
+                x: {
+                    ticks: { color: "#9ba2b8" },
+                    grid: { color: "rgba(255,255,255,0.05)" }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: "#9ba2b8" },
+                    grid: { color: "rgba(255,255,255,0.05)" }
+                }
+            }
+        }
+    });
+    setRef(chart);
+}
+
+function createAmountBarChart(buckets) {
+    const canvas = get("amountBarChart");
+    if (!canvas || typeof Chart === "undefined") return;
+    if (amountBarChart) amountBarChart.destroy();
+
+    amountBarChart = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: buckets.labels || [],
+            datasets: [
+                {
+                    label: "Safe (log scale)",
+                    data: buckets.safe || [],
+                    backgroundColor: "rgba(31, 227, 155, 0.75)",
+                    borderRadius: 6
+                },
+                {
+                    label: "Fraud (log scale)",
+                    data: buckets.fraud || [],
+                    backgroundColor: "rgba(255, 69, 103, 0.85)",
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: "#c5c9d8" } }
+            },
+            scales: {
+                x: {
+                    ticks: { color: "#9ba2b8" },
+                    grid: { color: "rgba(255,255,255,0.05)" }
+                },
+                y: {
+                    type: "logarithmic",
+                    ticks: { color: "#9ba2b8" },
+                    grid: { color: "rgba(255,255,255,0.05)" }
+                }
+            }
+        }
+    });
+}
+
+// ------------------------------------------
+// LIVE SINGLE TRANSACTION DETECTION
+// ------------------------------------------
+function buildPCAInputs() {
+    const grid = get("pcaInputsGrid");
+    if (!grid) return;
+
+    let html = "";
+    for (let i = 1; i <= 28; i++) {
+        html += `
+            <div class="pca-field">
+                <label for="inputV${i}">V${i}</label>
+                <input type="number" step="any" id="inputV${i}" value="0">
+            </div>
+        `;
+    }
+    grid.innerHTML = html;
+}
+
+async function loadSampleTransaction(type) {
+    try {
+        const res = await fetch(`/api/sample-transaction?type=${type}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load sample");
+
+        const tx = data.transaction;
+        get("inputTime").value = tx.Time ?? 0;
+        get("inputAmount").value = tx.Amount ?? 0;
+        for (let i = 1; i <= 28; i++) {
+            const el = get(`inputV${i}`);
+            if (el) el.value = tx[`V${i}`] ?? 0;
+        }
+        showToast(`Loaded real ${type.toUpperCase()} sample from dataset.`);
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+function resetSingleForm() {
+    get("inputTime").value = 0;
+    get("inputAmount").value = 0;
+    for (let i = 1; i <= 28; i++) {
+        const el = get(`inputV${i}`);
+        if (el) el.value = 0;
+    }
+    const ring = get("liveVerdictRing");
+    ring.classList.remove("fraud", "safe");
+    get("liveVerdictIcon").textContent = "🛡️";
+    get("liveVerdictText").textContent = "READY TO SCAN";
+    get("liveRiskScore").textContent = "--%";
+    get("liveBadge").textContent = "Ready";
+    get("liveMetaAmount").textContent = "--";
+    get("liveMetaTime").textContent = "--";
+}
+
+async function submitSinglePrediction(e) {
+    e.preventDefault();
+
+    const payload = {
+        Time: parseFloat(get("inputTime").value || 0),
+        Amount: parseFloat(get("inputAmount").value || 0)
+    };
+    for (let i = 1; i <= 28; i++) {
+        payload[`V${i}`] = parseFloat(get(`inputV${i}`).value || 0);
+    }
+
+    get("liveBadge").textContent = "Scanning...";
+
+    try {
+        const res = await fetch("/api/predict-single", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Prediction failed");
+
+        const isFraud = data.status === "Fraud";
+        const ring = get("liveVerdictRing");
+        ring.classList.remove("fraud", "safe");
+        ring.classList.add(isFraud ? "fraud" : "safe");
+
+        get("liveVerdictIcon").textContent = isFraud ? "🚨" : "✅";
+        get("liveVerdictText").textContent = isFraud ? "FRAUD DETECTED" : "TRANSACTION SAFE";
+        get("liveRiskScore").textContent = `${Number(data.risk).toFixed(2)}%`;
+        get("liveBadge").textContent = data.status;
+        get("liveMetaAmount").textContent = formatAmount(data.amount);
+        get("liveMetaTime").textContent = `${Number(data.time).toFixed(2)}s`;
+
+        showToast(`Scan complete: ${data.status} (${Number(data.risk).toFixed(2)}% risk)`);
+    } catch (err) {
+        get("liveBadge").textContent = "Error";
+        showToast(err.message);
+    }
+}
+
+// ------------------------------------------
+// BATCH CSV UPLOAD
+// ------------------------------------------
+async function uploadCSV() {
+    const fileInput = get("csv");
+    const file = fileInput.files[0];
+
+    if (!file) {
+        showToast("Please select a CSV file first.");
+        return;
+    }
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+        showToast("Please upload a CSV file.");
+        return;
+    }
+
+    const summary = get("uploadSummary");
+    const resultBox = get("result");
+
+    summary.textContent = "Analyzing...";
+    resultBox.textContent = "Processing...";
+    get("risk").textContent = "--";
+    get("note").textContent = "Analyzing uploaded CSV transactions...";
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const response = await fetch("/api/predict", {
+            method: "POST",
+            body: formData
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Prediction failed");
+        }
+
+        summary.textContent = `${data.total} rows · ${data.fraud} fraud · ${data.safe} safe`;
+        resultBox.textContent = `${data.fraud} Fraudulent`;
+
+        const fraudPercentage = data.total > 0 ? (data.fraud / data.total) * 100 : 0;
+        get("risk").textContent = fraudPercentage.toFixed(2) + "%";
+        get("dashVerdictIcon").textContent = data.fraud > 0 ? "⚠️" : "✅";
+        get("note").textContent = data.fraud > 0
+            ? "Potential fraud detected. Review flagged rows below."
+            : "No fraudulent transactions detected in this upload.";
+
+        displayPredictionResults(data.results || []);
+        overviewState.normal = data.safe || 0;
+        overviewState.fraud = data.fraud || 0;
+        overviewState.source = "Last Batch";
+        renderOverviewDonut();
+        switchView("dashboard");
+        showToast("CSV analysis completed successfully.");
+    } catch (error) {
+        console.error("Prediction error:", error);
+        summary.textContent = "Failed";
+        resultBox.textContent = "Prediction Error";
+        get("note").textContent = error.message;
+        showToast(error.message);
+    } finally {
+        fileInput.value = "";
+    }
+}
+
+function displayPredictionResults(results) {
+    const table = get("transactions");
+    if (!table) return;
+
+    if (results.length === 0) {
+        table.innerHTML = `<tr><td colspan="4">No prediction results available</td></tr>`;
+        return;
+    }
+
+    table.innerHTML = results.slice(0, 100).map((item) => {
+        const isFraud = item.status === "Fraud";
+        return `
+            <tr>
+                <td>#${item.row}</td>
+                <td>${item.time !== undefined ? Number(item.time).toFixed(2) : "--"}</td>
+                <td>${formatAmount(item.amount)}</td>
+                <td>
+                    <span class="status ${isFraud ? "fraud" : "safe"}">
+                        ${isFraud ? "Fraud" : "Safe"}
+                    </span>
+                    <small style="color:#98a6d4;margin-left:6px;">${Number(item.risk || 0).toFixed(2)}%</small>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+// ------------------------------------------
+// TRANSACTIONS EXPLORER
+// ------------------------------------------
+const txState = {
+    page: 1,
+    totalPages: 1,
+    status: "all"
+};
+
+async function loadTransactionsExplorer() {
+    const tbody = get("txExplorerBody");
+    if (!tbody) return;
+
+    const params = new URLSearchParams({
+        page: txState.page,
+        per_page: 25,
+        status: txState.status,
+        sort: get("txSortSelect")?.value || "latest"
+    });
+
+    const minVal = get("txMinAmount")?.value;
+    const maxVal = get("txMaxAmount")?.value;
+    if (minVal !== "" && minVal !== undefined) params.set("min_amount", minVal);
+    if (maxVal !== "" && maxVal !== undefined) params.set("max_amount", maxVal);
+
+    try {
+        const res = await fetch(`/api/transactions?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load transactions");
+
+        txState.page = data.page;
+        txState.totalPages = data.total_pages;
+
+        get("txMatchingCount").textContent = `${Number(data.total_matching).toLocaleString("en-IN")} Matching`;
+        get("txPageInfo").textContent = `Page ${data.page} of ${data.total_pages}`;
+        get("txPrevBtn").disabled = data.page <= 1;
+        get("txNextBtn").disabled = data.page >= data.total_pages;
+
+        if (!data.items || data.items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5">No transactions match the current filters.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = data.items.map((item) => {
+            const isFraud = item.status === "Fraud";
+            return `
+                <tr>
+                    <td class="mono">#${item.id}</td>
+                    <td class="mono">${Number(item.time || 0).toFixed(2)}</td>
+                    <td class="mono">${formatAmount(item.amount)}</td>
+                    <td>
+                        <span class="status ${isFraud ? "fraud" : "safe"}">
+                            ${item.status}
+                        </span>
+                    </td>
+                    <td>
+                        <button type="button" class="btn-ghost" onclick="inspectTransaction(${item.id})">🔍 Inspect</button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5">Error loading transactions.</td></tr>`;
+        showToast(err.message);
+    }
+}
+
+async function inspectTransaction(rowId) {
+    try {
+        const res = await fetch(`/api/sample-transaction?id=${rowId}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load transaction");
+
+        const tx = data.transaction;
+        get("inputTime").value = tx.Time ?? 0;
+        get("inputAmount").value = tx.Amount ?? 0;
+        for (let i = 1; i <= 28; i++) {
+            const el = get(`inputV${i}`);
+            if (el) el.value = tx[`V${i}`] ?? 0;
+        }
+        switchView("detection");
+        get("singlePredictForm").dispatchEvent(new Event("submit"));
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+// ------------------------------------------
+// ABOUT / HEALTH
+// ------------------------------------------
+async function loadHealth() {
+    const container = get("healthDetails");
+    if (!container) return;
+
+    try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        container.innerHTML = `
+            <div class="health-item"><small>Backend Status</small><strong>🟢 ${data.status}</strong></div>
+            <div class="health-item"><small>Model Loaded</small><strong>${data.model_loaded ? "✅ Yes" : "❌ No"}</strong></div>
+            <div class="health-item"><small>Dataset Present</small><strong>${data.dataset_exists ? "✅ Yes" : "❌ No"}</strong></div>
+            <div class="health-item"><small>Model Artifact</small><strong>${data.model_exists ? "✅ Yes" : "❌ No"}</strong></div>
+        `;
+    } catch (err) {
+        container.innerHTML = `<p style="color:#ff4567;">Unable to reach /api/health</p>`;
+    }
+}
+
+// ------------------------------------------
+// INIT
+// ------------------------------------------
+document.addEventListener("DOMContentLoaded", () => {
+    initNavigation();
+    buildPCAInputs();
+
+    const fileInput = get("csv");
+    if (fileInput) fileInput.addEventListener("change", uploadCSV);
+
+    const form = get("singlePredictForm");
+    if (form) form.addEventListener("submit", submitSinglePrediction);
+
+    const safeBtn = get("loadSafeSampleBtn");
+    if (safeBtn) safeBtn.addEventListener("click", () => loadSampleTransaction("safe"));
+
+    const fraudBtn = get("loadFraudSampleBtn");
+    if (fraudBtn) fraudBtn.addEventListener("click", () => loadSampleTransaction("fraud"));
+
+    const resetBtn = get("resetSingleBtn");
+    if (resetBtn) resetBtn.addEventListener("click", resetSingleForm);
+
+    const refreshHealthBtn = get("refreshHealthBtn");
+    if (refreshHealthBtn) refreshHealthBtn.addEventListener("click", loadHealth);
+
+    const toggleDonutScaleBtn = get("toggleDonutScaleBtn");
+    if (toggleDonutScaleBtn) {
+        toggleDonutScaleBtn.addEventListener("click", () => {
+            overviewState.logScale = !overviewState.logScale;
+            renderOverviewDonut();
+        });
+    }
+
+    // Transactions Explorer controls
+    document.querySelectorAll("#txStatusPills .tx-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+            document.querySelectorAll("#txStatusPills .tx-pill").forEach((p) => p.classList.remove("active"));
+            pill.classList.add("active");
+            txState.status = pill.dataset.status;
+            txState.page = 1;
+            loadTransactionsExplorer();
+        });
+    });
+
+    if (get("txApplyBtn")) {
+        get("txApplyBtn").addEventListener("click", () => {
+            txState.page = 1;
+            loadTransactionsExplorer();
+        });
+    }
+
+    if (get("txSortSelect")) {
+        get("txSortSelect").addEventListener("change", () => {
+            txState.page = 1;
+            loadTransactionsExplorer();
+        });
+    }
+
+    if (get("txResetBtn")) {
+        get("txResetBtn").addEventListener("click", () => {
+            txState.status = "all";
+            txState.page = 1;
+            get("txMinAmount").value = "";
+            get("txMaxAmount").value = "";
+            get("txSortSelect").value = "latest";
+            document.querySelectorAll("#txStatusPills .tx-pill").forEach((p) => {
+                p.classList.toggle("active", p.dataset.status === "all");
+            });
+            loadTransactionsExplorer();
+        });
+    }
+
+    if (get("txPrevBtn")) {
+        get("txPrevBtn").addEventListener("click", () => {
+            if (txState.page > 1) {
+                txState.page -= 1;
+                loadTransactionsExplorer();
+            }
+        });
+    }
+
+    if (get("txNextBtn")) {
+        get("txNextBtn").addEventListener("click", () => {
+            if (txState.page < txState.totalPages) {
+                txState.page += 1;
+                loadTransactionsExplorer();
+            }
+        });
+    }
+
+    loadDashboard();
+    loadHealth();
+});

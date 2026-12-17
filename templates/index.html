@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelPay — Credit Card Fraud Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-badge">🛡️</div>
+            <div>
+                <h2>Sentinel<span>Pay</span></h2>
+                <small>AI Fraud Shield</small>
+            </div>
+        </div>
+
+        <nav id="sidebarNav">
+            <a href="#dashboard" class="nav-link active" data-view="dashboard">
+                <span class="nav-icon">🏠</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="#detection" class="nav-link" data-view="detection">
+                <span class="nav-icon">🔍</span>
+                <span>Live Detection</span>
+            </a>
+            <a href="#transactions" class="nav-link" data-view="transactions">
+                <span class="nav-icon">💳</span>
+                <span>Transactions</span>
+            </a>
+            <a href="#analytics" class="nav-link" data-view="analytics">
+                <span class="nav-icon">📊</span>
+                <span>Analytics</span>
+            </a>
+            <a href="#dataset" class="nav-link" data-view="dataset">
+                <span class="nav-icon">🗄️</span>
+                <span>Dataset Info</span>
+            </a>
+            <a href="#about" class="nav-link" data-view="about">
+                <span class="nav-icon">ℹ️</span>
+                <span>About</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="model-pill">
+                <span class="pulse-dot"></span>
+                <div>
+                    <strong id="sidebarModelType">RandomForest</strong>
+                    <small id="sidebarAccuracy">Accuracy: --%</small>
+                </div>
+            </div>
+            <p class="tagline">Detect Fraud.<br>Secure Transactions.</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP HEADER -->
+        <header class="topbar">
+            <div class="heading">
+                <div class="shield">✓</div>
+                <div>
+                    <h1>Credit Card Fraud <span>Detection</span></h1>
+                    <p id="viewSubtitle">Real-Time AI Risk Monitoring &amp; Transaction Intelligence</p>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <button type="button" class="btn-ghost" id="quickDetectBtn">⚡ Live Scan</button>
+                <div class="online">
+                    <span class="online-dot"></span>
+                    <span>System Online</span>
+                    <span id="date">--</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ====================================== -->
+        <!-- VIEW 1: DASHBOARD -->
+        <!-- ====================================== -->
+        <section class="view active" id="view-dashboard">
+            <div class="stats">
+                <div class="stat-card blue">
+                    <div class="stat-icon">💳</div>
+                    <div>
+                        <h2 id="total">0</h2>
+                        <p>Total Transactions</p>
+                    </div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-icon">🛡️</div>
+                    <div>
+                        <h2 id="normal">0</h2>
+                        <p>Normal Transactions</p>
+                    </div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon">⚠️</div>
+                    <div>
+                        <h2 id="fraud">0</h2>
+                        <p>Fraudulent Cases</p>
+                    </div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-icon">📈</div>
+                    <div>
+                        <h2 id="rate">0%</h2>
+                        <p>Fraud Rate</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts">
+                <div class="panel overview">
+                    <div class="panel-head">
+                        <h3>📊 Transaction Overview</h3>
+                        <div class="btn-row">
+                            <span class="chip" id="overviewSourceChip">Dataset</span>
+                            <button type="button" class="btn-ghost" id="toggleDonutScaleBtn" title="Toggle visual scale">Log Scale</button>
+                        </div>
+                    </div>
+                    <div class="chart-container donut-wrap">
+                        <canvas id="donutChart"></canvas>
+                        <div class="donut-center">
+                            <strong class="mono" id="donutCenterValue">0%</strong>
+                            <small id="donutCenterLabel">Fraud Rate</small>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <p>🟢 Normal: <strong id="normalCount">0</strong></p>
+                        <p>🔴 Fraudulent: <strong id="fraudCount">0</strong></p>
+                    </div>
+                </div>
+
+                <div class="panel trend">
+                    <div class="panel-head">
+                        <h3>📈 Fraud Trend</h3>
+                        <span class="chip">6 Time Periods</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel prediction">
+                    <div class="panel-head">
+                        <h3>🎯 Quick Batch Scan</h3>
+                        <span class="chip">CSV</span>
+                    </div>
+                    <div class="warning-icon" id="dashVerdictIcon">🛡️</div>
+                    <div class="result" id="result">AWAITING<br>TRANSACTION</div>
+                    <p class="risk-label">Batch Fraud Rate</p>
+                    <h1 id="risk">--%</h1>
+                    <p class="prediction-note" id="note">Upload a transaction CSV to run batch prediction.</p>
+                    <div class="btn-row">
+                        <label for="csv" class="upload">⬆ Upload CSV</label>
+                        <a href="/api/sample-csv" class="btn-secondary">⬇ Sample CSV</a>
+                    </div>
+                    <input type="file" id="csv" accept=".csv" hidden>
+                </div>
+            </div>
+
+            <div class="bottom">
+                <div class="panel transactions">
+                    <div class="panel-head">
+                        <h3>🕒 Recent Transactions</h3>
+                        <div class="btn-row">
+                            <span id="uploadSummary" class="chip">Latest 8 Records</span>
+                            <button type="button" class="btn-ghost" data-jump="transactions">View All →</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Time (s)</th>
+                                    <th>Amount (₹)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions">
+                                <tr><td colspan="4">Loading transactions...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel insights">
+                    <div class="panel-head">
+                        <h3>💡 Key Insights</h3>
+                        <span class="chip">Live</span>
+                    </div>
+                    <ul>
+                        <li><span>✔</span> Statistics computed directly from <code>creditcard.csv</code>.</li>
+                        <li><span>✔</span> Pipeline scales <code>Time</code> &amp; <code>Amount</code> consistently.</li>
+                        <li><span>✔</span> Random Forest classifier with balanced class weights.</li>
+                        <li><span>✔</span> Real-time probability risk scoring per transaction.</li>
+                    </ul>
+                    <div class="insight-footer">
+                        <button type="button" class="btn-ghost" data-jump="analytics">Explore Analytics →</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 2: LIVE DETECTION -->
+        <!-- ====================================== -->
+        <section class="view" id="view-detection">
+            <div class="detection-grid">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>🔍 Real-Time Transaction Scanner</h3>
+                        <div class="btn-row">
+                            <button type="button" class="btn-sample-safe" id="loadSafeSampleBtn">Load Safe Sample</button>
+                            <button type="button" class="btn-sample-fraud" id="loadFraudSampleBtn">Load Fraud Sample</button>
+                        </div>
+                    </div>
+
+                    <form id="singlePredictForm" class="live-form">
+                        <div class="form-row-2">
+                            <div class="field">
+                                <label for="inputTime">Time (seconds elapsed)</label>
+                                <input type="number" step="any" id="inputTime" value="0" required>
+                            </div>
+                            <div class="field">
+                                <label for="inputAmount">Amount (₹)</label>
+                                <input type="number" step="any" id="inputAmount" value="149.62" required>
+                            </div>
+                        </div>
+
+                        <details class="pca-details" open>
+                            <summary>PCA Features (V1 – V28)</summary>
+                            <div class="pca-grid" id="pcaInputsGrid"></div>
+                        </details>
+
+                        <div class="form-actions">
+                            <button type="submit" class="upload" id="scanSingleBtn">⚡ Analyze Transaction</button>
+                            <button type="button" class="btn-secondary" id="resetSingleBtn">Reset to Zero</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="panel verdict-panel">
+                    <div class="panel-head">
+                        <h3>🎯 Live Verdict</h3>
+                        <span class="chip" id="liveBadge">Ready</span>
+                    </div>
+
+                    <div class="verdict-ring" id="liveVerdictRing">
+                        <div class="verdict-icon" id="liveVerdictIcon">🛡️</div>
+                        <h2 id="liveVerdictText">READY TO SCAN</h2>
+                        <p class="mono" id="liveRiskScore">--%</p>
+                        <small>Fraud Probability</small>
+                    </div>
+
+                    <div class="verdict-meta">
+                        <div>
+                            <small>Amount</small>
+                            <strong id="liveMetaAmount">--</strong>
+                        </div>
+                        <div>
+                            <small>Time</small>
+                            <strong id="liveMetaTime">--</strong>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="batch-box">
+                        <h4>📂 Batch CSV Upload</h4>
+                        <p>Upload any CSV with <code>Time, V1..V28, Amount</code> columns.</p>
+                        <div class="btn-row">
+                            <label for="csv" class="upload">⬆ Choose CSV File</label>
+                            <a href="/api/sample-csv" class="btn-secondary">⬇ Sample CSV</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 2B: TRANSACTIONS EXPLORER -->
+        <!-- ====================================== -->
+        <section class="view" id="view-transactions">
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>💳 Transactions Explorer</h3>
+                    <span class="chip" id="txMatchingCount">Loading...</span>
+                </div>
+
+                <div class="tx-toolbar">
+                    <div class="tx-pills" id="txStatusPills">
+                        <button type="button" class="tx-pill active" data-status="all">All</button>
+                        <button type="button" class="tx-pill" data-status="fraud">🚨 Fraud Only</button>
+                        <button type="button" class="tx-pill" data-status="safe">🛡️ Safe Only</button>
+                    </div>
+
+                    <div class="tx-filters">
+                        <input type="number" step="any" id="txMinAmount" placeholder="Min ₹">
+                        <input type="number" step="any" id="txMaxAmount" placeholder="Max ₹">
+                        <select id="txSortSelect">
+                            <option value="latest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="amount_desc">Highest Amount</option>
+                            <option value="amount_asc">Lowest Amount</option>
+                        </select>
+                        <button type="button" class="btn-ghost" id="txApplyBtn">Apply</button>
+                        <button type="button" class="btn-secondary" id="txResetBtn">Reset</button>
+                    </div>
+                </div>
+
+                <div class="table-container tall-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Time (s)</th>
+                                <th>Amount (₹)</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="txExplorerBody">
+                            <tr><td colspan="5">Loading transactions...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="tx-pagination">
+                    <button type="button" class="btn-secondary" id="txPrevBtn">← Previous</button>
+                    <span class="mono" id="txPageInfo">Page 1 of 1</span>
+                    <button type="button" class="btn-secondary" id="txNextBtn">Next →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 3: ANALYTICS -->
+        <!-- ====================================== -->
+        <section class="view" id="view-analytics">
+            <div class="stats">
+                <div class="stat-card purple">
+                    <div class="stat-icon">🎯</div>
+                    <div>
+                        <h2 id="analyticsAccuracy">--%</h2>
+                        <p>Model Test Accuracy</p>
+                    </div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-icon">💵</div>
+                    <div>
+                        <h2 id="analyticsSafeAvg">₹0</h2>
+                        <p>Avg Safe Amount</p>
+                    </div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon">🚨</div>
+                    <div>
+                        <h2 id="analyticsFraudAvg">₹0</h2>
+                        <p>Avg Fraud Amount</p>
+                    </div>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-icon">💎</div>
+                    <div>
+                        <h2 id="analyticsMaxAmount">₹0</h2>
+                        <p>Max Transaction</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-grid">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>📊 Transactions by Amount Tier</h3>
+                        <span class="chip">Safe vs Fraud</span>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="amountBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>📈 Fraud Trend Across Time</h3>
+                        <span class="chip">6 Chronological Windows</span>
+                    </div>
+                    <div class="chart-container tall">
+                        <canvas id="analyticsTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 4: DATASET INFO -->
+        <!-- ====================================== -->
+        <section class="view" id="view-dataset">
+            <div class="panel dataset">
+                <div class="panel-head">
+                    <h3>🗄️ Dataset &amp; Model Information</h3>
+                    <a href="/api/sample-csv" class="btn-secondary">⬇ Download Sample CSV</a>
+                </div>
+
+                <div class="info-grid">
+                    <div>
+                        <small>Dataset File</small>
+                        <strong>data/creditcard.csv</strong>
+                    </div>
+                    <div>
+                        <small>Total Records</small>
+                        <strong id="dsTotal">--</strong>
+                    </div>
+                    <div>
+                        <small>Target Column</small>
+                        <strong>Class (0 = Safe, 1 = Fraud)</strong>
+                    </div>
+                    <div>
+                        <small>Model Artifact</small>
+                        <strong>model/fraud_model.pkl</strong>
+                    </div>
+                    <div>
+                        <small>Estimator</small>
+                        <strong id="dsModelType">--</strong>
+                    </div>
+                    <div>
+                        <small>Test Accuracy</small>
+                        <strong id="dsAccuracy">--%</strong>
+                    </div>
+                    <div>
+                        <small>Feature Count</small>
+                        <strong id="dsFeatureCount">30</strong>
+                    </div>
+                    <div>
+                        <small>Upload Limit</small>
+                        <strong>20 MB CSV</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top: 20px;">
+                <div class="panel-head">
+                    <h3>🧬 Input Feature Schema</h3>
+                    <span class="chip">30 Numeric Features</span>
+                </div>
+                <div class="feature-tags" id="featureTags"></div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 5: ABOUT -->
+        <!-- ====================================== -->
+        <section class="view" id="view-about">
+            <div class="about-grid">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>🛡️ About SentinelPay</h3>
+                        <span class="chip">v2.0</span>
+                    </div>
+                    <p class="about-text">
+                        SentinelPay is an AI-powered Credit Card Fraud Detection dashboard built with
+                        <strong>Flask</strong>, <strong>scikit-learn</strong>, and <strong>Chart.js</strong>.
+                        It analyzes anonymized PCA transaction vectors alongside transaction time and amount
+                        to flag fraudulent activity in real time.
+                    </p>
+                    <div class="about-cards">
+                        <div class="mini-card">
+                            <h4>⚙️ ML Pipeline</h4>
+                            <p><code>ColumnTransformer</code> applies <code>StandardScaler</code> to <code>Time</code> &amp; <code>Amount</code>, feeding a balanced <code>RandomForestClassifier</code>.</p>
+                        </div>
+                        <div class="mini-card">
+                            <h4>⚡ Fast Cached API</h4>
+                            <p>Dashboard statistics use selective column loading and mtime-keyed in-memory caching for sub-millisecond repeat responses.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>🔌 Live System &amp; API Status</h3>
+                        <button type="button" class="btn-ghost" id="refreshHealthBtn">↻ Refresh</button>
+                    </div>
+                    <div class="health-list" id="healthDetails">
+                        <p>Checking system health...</p>
+                    </div>
+                    <h4 style="margin: 18px 0 10px; font-size: 14px; color: #a7b8ff;">Available Endpoints</h4>
+                    <ul class="api-list">
+                        <li><code>GET /api/health</code> — Backend &amp; model readiness</li>
+                        <li><code>GET /api/dashboard</code> — Cached dataset KPIs &amp; charts</li>
+                        <li><code>POST /api/predict</code> — Batch CSV fraud prediction</li>
+                        <li><code>POST /api/predict-single</code> — Real-time single transaction scan</li>
+                        <li><code>GET /api/sample-transaction</code> — Fetch sample fraud/safe row</li>
+                        <li><code>GET /api/sample-csv</code> — Download 10-row sample CSV</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            SentinelPay — Credit Card Fraud Detection System | AI Powered Security Dashboard
+        </footer>
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
