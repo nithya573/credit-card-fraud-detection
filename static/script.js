@@ -60,6 +60,26 @@ const I18N = {
         agent_trace: "🧠 एजेंट तर्क और टूल ट्रेस",
         agent_decision: "⚡ स्वायत्त निर्णय और व्याख्या"
     },
+    kn: {
+        nav_dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+        nav_agent: "ಏಜೆಂಟಿಕ್ AI",
+        nav_detection: "ಲೈವ್ ಪತ್ತೆ",
+        nav_transactions: "ವಹಿವಾಟುಗಳು",
+        nav_analytics: "ವಿಶ್ಲೇಷಣೆ",
+        nav_dataset: "ಡೇಟಾಸೆಟ್ ಮಾಹಿತಿ",
+        nav_about: "ಬಗ್ಗೆ",
+        btn_agent_copilot: "🤖 AI ಕೋಪೈಲಟ್",
+        btn_live_scan: "⚡ ಲೈವ್ ಸ್ಕ್ಯಾನ್",
+        system_online: "ಸಿಸ್ಟಮ್ ಆನ್‌ಲೈನ್",
+        kpi_total: "ಒಟ್ಟು ವಹಿವಾಟುಗಳು",
+        kpi_normal: "ಸಾಮಾನ್ಯ ವಹಿವಾಟುಗಳು",
+        kpi_fraud: "ವಂಚನೆ ಪ್ರಕರಣಗಳು",
+        kpi_rate: "ವಂಚನೆ ದರ",
+        agent_title: "🤖 ಸ್ವಾಯತ್ತ ವಂಚನೆ ತನಿಖಾ ಏಜೆಂಟ್",
+        agent_run: "🚀 ಏಜೆಂಟ್ ರನ್ ಮಾಡಿ",
+        agent_trace: "🧠 ಏಜೆಂಟ್ ತರ್ಕ ಮತ್ತು ಟೂಲ್ ಟ್ರೇಸ್",
+        agent_decision: "⚡ ಸ್ವಾಯತ್ತ ನಿರ್ಧಾರ ಮತ್ತು ವಿವರಣೆ"
+    },
     ta: {
         nav_dashboard: "டாஷ்போர்டு",
         nav_agent: "ஏஜென்டிக் AI",
@@ -864,6 +884,7 @@ async function runAgent(promptText) {
 // ------------------------------------------
 const VOICE_LOCALES = {
     en: "en-IN",
+    kn: "kn-IN",
     hi: "hi-IN",
     ta: "ta-IN",
     es: "es-ES",
@@ -955,6 +976,7 @@ function handleVoiceCommand(rawText) {
 
     // Language switch voice commands
     const langCommands = [
+        { code: "kn", words: ["kannada", "ಕನ್ನಡ"] },
         { code: "hi", words: ["hindi", "हिन्दी", "हिंदी"] },
         { code: "ta", words: ["tamil", "தமிழ்"] },
         { code: "es", words: ["spanish", "español"] },
