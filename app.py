@@ -7,6 +7,8 @@ from pathlib import Path
 from datetime import datetime
 import zipfile
 
+from agent_ai import run_agent_investigation
+
 # ==========================================
 # CREDIT CARD FRAUD DETECTION BACKEND
 # ==========================================
@@ -532,6 +534,48 @@ def predict():
 # 5B. SINGLE TRANSACTION LIVE PREDICTION API
 # ==========================================
 
+def predict_row_dict(row_dict):
+    if model is None:
+        load_model()
+
+    row = {}
+    for feature in FEATURES:
+        row[feature] = float(row_dict.get(feature, 0.0))
+
+    X = pd.DataFrame([row], columns=FEATURES)
+    prediction = int(model.predict(X)[0])
+
+    if hasattr(model, "predict_proba"):
+        probabilities = model.predict_proba(X)[0]
+        classes = list(getattr(model, "classes_", []))
+        fraud_prob = float(probabilities[classes.index(1)] * 100) if 1 in classes else 0.0
+    else:
+        fraud_prob = 100.0 if prediction == 1 else 0.0
+
+    return {
+        "status": "Fraud" if prediction == 1 else "Safe",
+        "risk": round(fraud_prob, 2),
+        "amount": float(row.get("Amount", 0.0)),
+        "time": float(row.get("Time", 0.0))
+    }
+
+
+def fetch_full_row_by_id(row_id):
+    ensure_dataset_extracted()
+    target_idx = row_id - 1
+    sample_df = pd.read_csv(
+        DATA_PATH,
+        skiprows=range(1, target_idx + 1),
+        nrows=1
+    )
+    if sample_df.empty:
+        raise ValueError(f"Transaction #{row_id} not found.")
+    row_series = sample_df.iloc[0]
+    if "Class" in row_series.index:
+        row_series = row_series.drop("Class")
+    return {col: float(row_series[col]) for col in row_series.index}
+
+
 @app.route("/api/predict-single", methods=["POST"])
 def predict_single():
 
@@ -552,33 +596,52 @@ def predict_single():
                     "error": f"Invalid numeric value for '{feature}'."
                 }), 400
 
-        X = pd.DataFrame([row], columns=FEATURES)
-
-        prediction = int(model.predict(X)[0])
-
-        if hasattr(model, "predict_proba"):
-            probabilities = model.predict_proba(X)[0]
-            classes = list(getattr(model, "classes_", []))
-            if 1 in classes:
-                fraud_prob = float(probabilities[classes.index(1)] * 100)
-            else:
-                fraud_prob = 0.0
-        else:
-            fraud_prob = 100.0 if prediction == 1 else 0.0
-
-        status = "Fraud" if prediction == 1 else "Safe"
+        result = predict_row_dict(row)
 
         return jsonify({
             "success": True,
-            "status": status,
-            "risk": round(fraud_prob, 2),
-            "amount": float(row.get("Amount", 0.0)),
-            "time": float(row.get("Time", 0.0))
+            **result
         })
 
     except Exception as e:
 
         app.logger.exception("Single prediction API error")
+
+        return jsonify({
+            "error": str(e)
+        }), 400
+
+
+# ==========================================
+# 5E. AGENTIC AI FRAUD COPILOT API
+# ==========================================
+
+@app.route("/api/agent", methods=["POST"])
+def agent_copilot():
+
+    try:
+
+        if model is None:
+            load_model()
+
+        body = request.get_json(silent=True) or {}
+        prompt = str(body.get("prompt", "")).strip()
+        lang = str(body.get("lang", "en")).strip().lower()
+
+        result = run_agent_investigation(
+            prompt=prompt,
+            lang=lang,
+            load_dataset_fn=load_dataset,
+            fetch_full_row_fn=fetch_full_row_by_id,
+            predict_row_fn=predict_row_dict,
+            model_accuracy=MODEL_ACCURACY,
+        )
+
+        return jsonify(result)
+
+    except Exception as e:
+
+        app.logger.exception("Agentic AI error")
 
         return jsonify({
             "error": str(e)

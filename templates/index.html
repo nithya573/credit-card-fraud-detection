@@ -29,27 +29,31 @@
         <nav id="sidebarNav">
             <a href="#dashboard" class="nav-link active" data-view="dashboard">
                 <span class="nav-icon">🏠</span>
-                <span>Dashboard</span>
+                <span data-i18n="nav_dashboard">Dashboard</span>
+            </a>
+            <a href="#agent" class="nav-link" data-view="agent">
+                <span class="nav-icon">🤖</span>
+                <span data-i18n="nav_agent">Agentic AI</span>
             </a>
             <a href="#detection" class="nav-link" data-view="detection">
                 <span class="nav-icon">🔍</span>
-                <span>Live Detection</span>
+                <span data-i18n="nav_detection">Live Detection</span>
             </a>
             <a href="#transactions" class="nav-link" data-view="transactions">
                 <span class="nav-icon">💳</span>
-                <span>Transactions</span>
+                <span data-i18n="nav_transactions">Transactions</span>
             </a>
             <a href="#analytics" class="nav-link" data-view="analytics">
                 <span class="nav-icon">📊</span>
-                <span>Analytics</span>
+                <span data-i18n="nav_analytics">Analytics</span>
             </a>
             <a href="#dataset" class="nav-link" data-view="dataset">
                 <span class="nav-icon">🗄️</span>
-                <span>Dataset Info</span>
+                <span data-i18n="nav_dataset">Dataset Info</span>
             </a>
             <a href="#about" class="nav-link" data-view="about">
                 <span class="nav-icon">ℹ️</span>
-                <span>About</span>
+                <span data-i18n="nav_about">About</span>
             </a>
         </nav>
 
@@ -73,16 +77,25 @@
             <div class="heading">
                 <div class="shield">✓</div>
                 <div>
-                    <h1>Credit Card Fraud <span>Detection</span></h1>
+                    <h1 data-i18n="app_title">Credit Card Fraud <span>Detection</span></h1>
                     <p id="viewSubtitle">Real-Time AI Risk Monitoring &amp; Transaction Intelligence</p>
                 </div>
             </div>
 
             <div class="topbar-actions">
-                <button type="button" class="btn-ghost" id="quickDetectBtn">⚡ Live Scan</button>
+                <select id="langSelect" class="lang-select" aria-label="Language">
+                    <option value="en">🌐 English</option>
+                    <option value="hi">🌐 हिन्दी (Hindi)</option>
+                    <option value="ta">🌐 தமிழ் (Tamil)</option>
+                    <option value="es">🌐 Español (Spanish)</option>
+                    <option value="fr">🌐 Français (French)</option>
+                    <option value="ja">🌐 日本語 (Japanese)</option>
+                </select>
+                <button type="button" class="btn-ghost" id="quickAgentBtn" data-i18n="btn_agent_copilot">🤖 AI Copilot</button>
+                <button type="button" class="btn-ghost" id="quickDetectBtn" data-i18n="btn_live_scan">⚡ Live Scan</button>
                 <div class="online">
                     <span class="online-dot"></span>
-                    <span>System Online</span>
+                    <span data-i18n="system_online">System Online</span>
                     <span id="date">--</span>
                 </div>
             </div>
@@ -97,28 +110,28 @@
                     <div class="stat-icon">💳</div>
                     <div>
                         <h2 id="total">0</h2>
-                        <p>Total Transactions</p>
+                        <p data-i18n="kpi_total">Total Transactions</p>
                     </div>
                 </div>
                 <div class="stat-card green">
                     <div class="stat-icon">🛡️</div>
                     <div>
                         <h2 id="normal">0</h2>
-                        <p>Normal Transactions</p>
+                        <p data-i18n="kpi_normal">Normal Transactions</p>
                     </div>
                 </div>
                 <div class="stat-card red">
                     <div class="stat-icon">⚠️</div>
                     <div>
                         <h2 id="fraud">0</h2>
-                        <p>Fraudulent Cases</p>
+                        <p data-i18n="kpi_fraud">Fraudulent Cases</p>
                     </div>
                 </div>
                 <div class="stat-card purple">
                     <div class="stat-icon">📈</div>
                     <div>
                         <h2 id="rate">0%</h2>
-                        <p>Fraud Rate</p>
+                        <p data-i18n="kpi_rate">Fraud Rate</p>
                     </div>
                 </div>
             </div>
@@ -213,6 +226,51 @@
                     <div class="insight-footer">
                         <button type="button" class="btn-ghost" data-jump="analytics">Explore Analytics →</button>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====================================== -->
+        <!-- VIEW 1B: AGENTIC AI COPILOT -->
+        <!-- ====================================== -->
+        <section class="view" id="view-agent">
+            <div class="panel agent-hero">
+                <div class="panel-head">
+                    <h3 data-i18n="agent_title">🤖 Autonomous Fraud Investigation Agent</h3>
+                    <span class="chip">Plan → Tool-Use → Observe → Decide</span>
+                </div>
+
+                <form id="agentForm" class="agent-prompt-bar">
+                    <input type="text" id="agentPromptInput" placeholder="Ask the agent (e.g. 'Audit top fraud outliers', 'Inspect #176050', 'Analyze fraud trend')..." required>
+                    <button type="submit" class="upload" id="agentRunBtn" data-i18n="agent_run">🚀 Run Agent</button>
+                </form>
+
+                <div class="agent-missions">
+                    <button type="button" class="tx-pill agent-mission" data-prompt="Audit highest-risk fraud outliers">🕵️ High-Risk Fraud Audit</button>
+                    <button type="button" class="tx-pill agent-mission" data-prompt="Inspect transaction #176050">🔍 Inspect #176050</button>
+                    <button type="button" class="tx-pill agent-mission" data-prompt="Analyze chronological fraud trend and posture">📈 Fraud Trend Posture</button>
+                </div>
+            </div>
+
+            <div class="agent-grid">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3 data-i18n="agent_trace">🧠 Agent Reasoning &amp; Tool Trace</h3>
+                        <span class="chip" id="agentModeChip">Idle</span>
+                    </div>
+                    <div id="agentStepsList" class="agent-steps">
+                        <p class="muted-hint">Select a mission or enter a prompt above to launch an autonomous investigation.</p>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3 data-i18n="agent_decision">⚡ Autonomous Decision &amp; Explainability</h3>
+                        <span class="action-badge" id="agentActionBadge">READY</span>
+                    </div>
+                    <p id="agentSummaryText" class="agent-summary">Waiting for investigation...</p>
+                    <div id="agentAnomaliesBox" class="anomaly-list"></div>
+                    <div id="agentTargetActions" style="margin-top: 14px;"></div>
                 </div>
             </div>
         </section>

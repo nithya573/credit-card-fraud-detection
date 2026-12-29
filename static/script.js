@@ -11,12 +11,155 @@ const get = (id) => document.getElementById(id);
 
 const VIEW_SUBTITLES = {
     dashboard: "Real-Time AI Risk Monitoring & Transaction Intelligence",
+    agent: "Autonomous Agentic AI Fraud Investigator & Risk Co-Pilot",
     detection: "Live Single-Transaction & Batch CSV Fraud Scanner",
     transactions: "Filter, Sort & Inspect All Dataset Transactions",
     analytics: "Model Performance, Amount Tiers & Chronological Fraud Trends",
     dataset: "Live Dataset Statistics, Model Metadata & Feature Schema",
     about: "System Architecture, Preprocessing Pipeline & Live API Health"
 };
+
+const I18N = {
+    en: {
+        nav_dashboard: "Dashboard",
+        nav_agent: "Agentic AI",
+        nav_detection: "Live Detection",
+        nav_transactions: "Transactions",
+        nav_analytics: "Analytics",
+        nav_dataset: "Dataset Info",
+        nav_about: "About",
+        btn_agent_copilot: "🤖 AI Copilot",
+        btn_live_scan: "⚡ Live Scan",
+        system_online: "System Online",
+        kpi_total: "Total Transactions",
+        kpi_normal: "Normal Transactions",
+        kpi_fraud: "Fraudulent Cases",
+        kpi_rate: "Fraud Rate",
+        agent_title: "🤖 Autonomous Fraud Investigation Agent",
+        agent_run: "🚀 Run Agent",
+        agent_trace: "🧠 Agent Reasoning & Tool Trace",
+        agent_decision: "⚡ Autonomous Decision & Explainability"
+    },
+    hi: {
+        nav_dashboard: "डैशबोर्ड",
+        nav_agent: "एजेंटिक AI",
+        nav_detection: "लाइव जांच",
+        nav_transactions: "लेनदेन",
+        nav_analytics: "विश्लेषण",
+        nav_dataset: "डेटासेट जानकारी",
+        nav_about: "परिचय",
+        btn_agent_copilot: "🤖 AI कोपायलट",
+        btn_live_scan: "⚡ लाइव स्कैन",
+        system_online: "सिस्टम ऑनलाइन",
+        kpi_total: "कुल लेनदेन",
+        kpi_normal: "सामान्य लेनदेन",
+        kpi_fraud: "धोखाधड़ी मामले",
+        kpi_rate: "धोखाधड़ी दर",
+        agent_title: "🤖 स्वायत्त धोखाधड़ी जांच एजेंट",
+        agent_run: "🚀 एजेंट चलाएं",
+        agent_trace: "🧠 एजेंट तर्क और टूल ट्रेस",
+        agent_decision: "⚡ स्वायत्त निर्णय और व्याख्या"
+    },
+    ta: {
+        nav_dashboard: "டாஷ்போர்டு",
+        nav_agent: "ஏஜென்டிக் AI",
+        nav_detection: "நேரடி சோதனை",
+        nav_transactions: "பரிவர்த்தனைகள்",
+        nav_analytics: "பகுப்பாய்வு",
+        nav_dataset: "தரவுத்தொகுப்பு",
+        nav_about: "பற்றி",
+        btn_agent_copilot: "🤖 AI உதவியாளர்",
+        btn_live_scan: "⚡ நேரடி ஸ்கேன்",
+        system_online: "கணினி ஆன்லைன்",
+        kpi_total: "மொத்த பரிவர்த்தனைகள்",
+        kpi_normal: "சாதாரண பரிவர்த்தனைகள்",
+        kpi_fraud: "மோசடி வழக்குகள்",
+        kpi_rate: "மோசடி விகிதம்",
+        agent_title: "🤖 தன்னாட்சி மோசடி விசாரணை முகவர்",
+        agent_run: "🚀 முகவரை இயக்கு",
+        agent_trace: "🧠 முகவர் சிந்தனை மற்றும் கருவி பதிவு",
+        agent_decision: "⚡ தன்னாட்சி முடிவு மற்றும் விளக்கம்"
+    },
+    es: {
+        nav_dashboard: "Panel",
+        nav_agent: "IA Agéntica",
+        nav_detection: "Detección en Vivo",
+        nav_transactions: "Transacciones",
+        nav_analytics: "Analítica",
+        nav_dataset: "Datos",
+        nav_about: "Acerca de",
+        btn_agent_copilot: "🤖 Copiloto IA",
+        btn_live_scan: "⚡ Escaneo Vivo",
+        system_online: "Sistema en Línea",
+        kpi_total: "Transacciones Totales",
+        kpi_normal: "Transacciones Normales",
+        kpi_fraud: "Casos de Fraude",
+        kpi_rate: "Tasa de Fraude",
+        agent_title: "🤖 Agente Autónomo de Investigación de Fraude",
+        agent_run: "🚀 Ejecutar Agente",
+        agent_trace: "🧠 Razonamiento y Herramientas del Agente",
+        agent_decision: "⚡ Decisión Autónoma y Explicabilidad"
+    },
+    fr: {
+        nav_dashboard: "Tableau de bord",
+        nav_agent: "IA Agentique",
+        nav_detection: "Détection Live",
+        nav_transactions: "Transactions",
+        nav_analytics: "Analytique",
+        nav_dataset: "Jeu de données",
+        nav_about: "À propos",
+        btn_agent_copilot: "🤖 Copilote IA",
+        btn_live_scan: "⚡ Scan Live",
+        system_online: "Système En Ligne",
+        kpi_total: "Transactions Totales",
+        kpi_normal: "Transactions Normales",
+        kpi_fraud: "Cas de Fraude",
+        kpi_rate: "Taux de Fraude",
+        agent_title: "🤖 Agent Autonome d'Enquête sur la Fraude",
+        agent_run: "🚀 Lancer l'Agent",
+        agent_trace: "🧠 Raisonnement & Outils de l'Agent",
+        agent_decision: "⚡ Décision Autonome & Explicabilité"
+    },
+    ja: {
+        nav_dashboard: "ダッシュボード",
+        nav_agent: "エージェンティックAI",
+        nav_detection: "ライブ検知",
+        nav_transactions: "取引一覧",
+        nav_analytics: "分析",
+        nav_dataset: "データセット情報",
+        nav_about: "概要",
+        btn_agent_copilot: "🤖 AIコパイロット",
+        btn_live_scan: "⚡ ライブスキャン",
+        system_online: "オンライン",
+        kpi_total: "総取引数",
+        kpi_normal: "正常取引",
+        kpi_fraud: "不正取引",
+        kpi_rate: "不正率",
+        agent_title: "🤖 自律型不正調査エージェント",
+        agent_run: "🚀 エージェント実行",
+        agent_trace: "🧠 推論ステップ＆ツール実行履歴",
+        agent_decision: "⚡ 自律判定＆要因説明"
+    }
+};
+
+let currentLang = localStorage.getItem("sentinelpay_lang") || "en";
+if (!I18N[currentLang]) currentLang = "en";
+
+function applyLanguage(lang) {
+    currentLang = I18N[lang] ? lang : "en";
+    localStorage.setItem("sentinelpay_lang", currentLang);
+    const dict = I18N[currentLang];
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+    });
+
+    const select = get("langSelect");
+    if (select && select.value !== currentLang) {
+        select.value = currentLang;
+    }
+}
 
 function formatAmount(value) {
     return "₹" + Number(value || 0).toLocaleString("en-IN", {
@@ -76,6 +219,11 @@ function initNavigation() {
         quickBtn.addEventListener("click", () => switchView("detection"));
     }
 
+    const quickAgentBtn = get("quickAgentBtn");
+    if (quickAgentBtn) {
+        quickAgentBtn.addEventListener("click", () => switchView("agent"));
+    }
+
     document.querySelectorAll("[data-jump]").forEach((btn) => {
         btn.addEventListener("click", () => switchView(btn.dataset.jump));
     });
@@ -83,6 +231,7 @@ function initNavigation() {
     const initialHash = window.location.hash.replace("#", "");
     const hashMap = {
         dashboard: "dashboard",
+        agent: "agent",
         detection: "detection",
         transactions: "transactions",
         analytics: "analytics",
@@ -627,6 +776,81 @@ async function inspectTransaction(rowId) {
 }
 
 // ------------------------------------------
+// AGENTIC AI COPILOT
+// ------------------------------------------
+async function runAgent(promptText) {
+    const prompt = (promptText || get("agentPromptInput")?.value || "").trim();
+    if (!prompt) {
+        showToast("Enter a prompt or select a mission.");
+        return;
+    }
+
+    const stepsList = get("agentStepsList");
+    const modeChip = get("agentModeChip");
+    const actionBadge = get("agentActionBadge");
+    const summaryEl = get("agentSummaryText");
+    const anomaliesBox = get("agentAnomaliesBox");
+    const targetActions = get("agentTargetActions");
+
+    modeChip.textContent = "Running...";
+    stepsList.innerHTML = `<p class="muted-hint">Agent planning and executing tools...</p>`;
+    anomaliesBox.innerHTML = "";
+    targetActions.innerHTML = "";
+
+    try {
+        const res = await fetch("/api/agent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt, lang: currentLang })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Agent execution failed");
+
+        modeChip.textContent = (data.mode || "audit").toUpperCase();
+        actionBadge.textContent = data.action_code || "DONE";
+        actionBadge.className = `action-badge ${data.action_code || ""}`;
+        summaryEl.textContent = data.summary || "";
+
+        stepsList.innerHTML = (data.steps || []).map((step, idx) => `
+            <div class="agent-step-card phase-${step.phase}">
+                <div class="agent-step-head">
+                    <span>Step ${idx + 1} · ${step.phase}</span>
+                    <span>${step.tool || "planner"}</span>
+                </div>
+                <div>${step.detail || step.observation || ""}</div>
+            </div>
+        `).join("");
+
+        if (data.anomalies && data.anomalies.length > 0) {
+            const maxMag = Math.max(...data.anomalies.map((a) => a.magnitude), 1);
+            anomaliesBox.innerHTML = `<h4 style="font-size:13px;color:#a7b8ff;margin-bottom:4px;">Top Anomalous PCA Features</h4>` +
+                data.anomalies.map((a) => {
+                    const pct = Math.min(100, Math.round((a.magnitude / maxMag) * 100));
+                    return `
+                        <div class="anomaly-row">
+                            <span class="mono">${a.feature}</span>
+                            <div class="anomaly-bar-bg"><div class="anomaly-bar-fill" style="width:${pct}%"></div></div>
+                            <span class="mono">${a.value}</span>
+                        </div>
+                    `;
+                }).join("");
+        }
+
+        if (data.target_transaction && data.target_transaction.id) {
+            targetActions.innerHTML = `
+                <button type="button" class="btn-ghost" onclick="inspectTransaction(${data.target_transaction.id})">
+                    🔍 Open #${data.target_transaction.id} in Live Scanner →
+                </button>
+            `;
+        }
+    } catch (err) {
+        modeChip.textContent = "Error";
+        summaryEl.textContent = err.message;
+        showToast(err.message);
+    }
+}
+
+// ------------------------------------------
 // ABOUT / HEALTH
 // ------------------------------------------
 async function loadHealth() {
@@ -653,6 +877,30 @@ async function loadHealth() {
 document.addEventListener("DOMContentLoaded", () => {
     initNavigation();
     buildPCAInputs();
+    applyLanguage(currentLang);
+
+    const langSelect = get("langSelect");
+    if (langSelect) {
+        langSelect.addEventListener("change", (e) => {
+            applyLanguage(e.target.value);
+            showToast(`Language switched to ${e.target.options[e.target.selectedIndex].text}`);
+        });
+    }
+
+    const agentForm = get("agentForm");
+    if (agentForm) {
+        agentForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            runAgent();
+        });
+    }
+
+    document.querySelectorAll(".agent-mission").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (get("agentPromptInput")) get("agentPromptInput").value = btn.dataset.prompt;
+            runAgent(btn.dataset.prompt);
+        });
+    });
 
     const fileInput = get("csv");
     if (fileInput) fileInput.addEventListener("change", uploadCSV);

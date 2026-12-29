@@ -1016,6 +1016,166 @@ footer {
     color: var(--muted);
 }
 
+/* LANGUAGE SWITCHER */
+.lang-select {
+    background: rgba(14, 23, 54, 0.9);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+
+.lang-select:focus {
+    border-color: var(--blue);
+}
+
+/* AGENTIC AI VIEW */
+.agent-hero {
+    margin-bottom: 20px;
+}
+
+.agent-prompt-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.agent-prompt-bar input {
+    flex: 1;
+    min-width: 240px;
+    background: rgba(6, 11, 30, 0.88);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    outline: none;
+}
+
+.agent-prompt-bar input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(34, 184, 255, 0.2);
+}
+
+.agent-missions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.agent-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 18px;
+}
+
+.agent-steps {
+    display: grid;
+    gap: 10px;
+}
+
+.agent-step-card {
+    background: rgba(7, 13, 35, 0.78);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 11px;
+    padding: 12px 14px;
+    font-size: 13px;
+}
+
+.agent-step-card.phase-PLAN { border-left-color: var(--purple); }
+.agent-step-card.phase-TOOL_CALL { border-left-color: var(--blue); }
+.agent-step-card.phase-DECISION { border-left-color: var(--green); }
+
+.agent-step-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+
+.action-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(34, 184, 255, 0.16);
+    border: 1px solid rgba(34, 184, 255, 0.45);
+    color: var(--blue);
+}
+
+.action-badge.BLOCK_CARD {
+    background: rgba(255, 69, 103, 0.2);
+    border-color: rgba(255, 69, 103, 0.6);
+    color: var(--red);
+}
+
+.action-badge.HOLD_REVIEW,
+.action-badge.STEP_UP_OTP {
+    background: rgba(255, 193, 7, 0.18);
+    border-color: rgba(255, 193, 7, 0.5);
+    color: #ffd166;
+}
+
+.action-badge.APPROVE {
+    background: rgba(31, 227, 155, 0.18);
+    border-color: rgba(31, 227, 155, 0.55);
+    color: var(--green);
+}
+
+.agent-summary {
+    font-size: 14px;
+    line-height: 1.65;
+    color: #dce6ff;
+    margin-bottom: 16px;
+}
+
+.anomaly-list {
+    display: grid;
+    gap: 8px;
+}
+
+.anomaly-row {
+    display: grid;
+    grid-template-columns: 54px 1fr 72px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+}
+
+.anomaly-bar-bg {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.anomaly-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22b8ff, #ff4567);
+}
+
+.muted-hint {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 1200px) {
+    .agent-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
     .charts,
