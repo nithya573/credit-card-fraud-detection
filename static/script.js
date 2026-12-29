@@ -38,7 +38,8 @@ const I18N = {
         agent_title: "🤖 Autonomous Fraud Investigation Agent",
         agent_run: "🚀 Run Agent",
         agent_trace: "🧠 Agent Reasoning & Tool Trace",
-        agent_decision: "⚡ Autonomous Decision & Explainability"
+        agent_decision: "⚡ Autonomous Decision & Explainability",
+        agent_summary_history: "📜 Agent Given Summaries"
     },
     hi: {
         nav_dashboard: "डैशबोर्ड",
@@ -58,7 +59,8 @@ const I18N = {
         agent_title: "🤖 स्वायत्त धोखाधड़ी जांच एजेंट",
         agent_run: "🚀 एजेंट चलाएं",
         agent_trace: "🧠 एजेंट तर्क और टूल ट्रेस",
-        agent_decision: "⚡ स्वायत्त निर्णय और व्याख्या"
+        agent_decision: "⚡ स्वायत्त निर्णय और व्याख्या",
+        agent_summary_history: "📜 एजेंट द्वारा दिए गए सारांश"
     },
     kn: {
         nav_dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
@@ -78,7 +80,8 @@ const I18N = {
         agent_title: "🤖 ಸ್ವಾಯತ್ತ ವಂಚನೆ ತನಿಖಾ ಏಜೆಂಟ್",
         agent_run: "🚀 ಏಜೆಂಟ್ ರನ್ ಮಾಡಿ",
         agent_trace: "🧠 ಏಜೆಂಟ್ ತರ್ಕ ಮತ್ತು ಟೂಲ್ ಟ್ರೇಸ್",
-        agent_decision: "⚡ ಸ್ವಾಯತ್ತ ನಿರ್ಧಾರ ಮತ್ತು ವಿವರಣೆ"
+        agent_decision: "⚡ ಸ್ವಾಯತ್ತ ನಿರ್ಧಾರ ಮತ್ತು ವಿವರಣೆ",
+        agent_summary_history: "📜 ಏಜೆಂಟ್ ನೀಡಿದ ಸಾರಾಂಶಗಳು"
     },
     ta: {
         nav_dashboard: "டாஷ்போர்டு",
@@ -98,7 +101,8 @@ const I18N = {
         agent_title: "🤖 தன்னாட்சி மோசடி விசாரணை முகவர்",
         agent_run: "🚀 முகவரை இயக்கு",
         agent_trace: "🧠 முகவர் சிந்தனை மற்றும் கருவி பதிவு",
-        agent_decision: "⚡ தன்னாட்சி முடிவு மற்றும் விளக்கம்"
+        agent_decision: "⚡ தன்னாட்சி முடிவு மற்றும் விளக்கம்",
+        agent_summary_history: "📜 முகவர் வழங்கிய சுருக்கங்கள்"
     },
     es: {
         nav_dashboard: "Panel",
@@ -118,7 +122,8 @@ const I18N = {
         agent_title: "🤖 Agente Autónomo de Investigación de Fraude",
         agent_run: "🚀 Ejecutar Agente",
         agent_trace: "🧠 Razonamiento y Herramientas del Agente",
-        agent_decision: "⚡ Decisión Autónoma y Explicabilidad"
+        agent_decision: "⚡ Decisión Autónoma y Explicabilidad",
+        agent_summary_history: "📜 Resúmenes del Agente"
     },
     fr: {
         nav_dashboard: "Tableau de bord",
@@ -138,7 +143,8 @@ const I18N = {
         agent_title: "🤖 Agent Autonome d'Enquête sur la Fraude",
         agent_run: "🚀 Lancer l'Agent",
         agent_trace: "🧠 Raisonnement & Outils de l'Agent",
-        agent_decision: "⚡ Décision Autonome & Explicabilité"
+        agent_decision: "⚡ Décision Autonome & Explicabilité",
+        agent_summary_history: "📜 Résumés de l'Agent"
     },
     ja: {
         nav_dashboard: "ダッシュボード",
@@ -158,7 +164,8 @@ const I18N = {
         agent_title: "🤖 自律型不正調査エージェント",
         agent_run: "🚀 エージェント実行",
         agent_trace: "🧠 推論ステップ＆ツール実行履歴",
-        agent_decision: "⚡ 自律判定＆要因説明"
+        agent_decision: "⚡ 自律判定＆要因説明",
+        agent_summary_history: "📜 エージェント要約履歴"
     }
 };
 
@@ -796,8 +803,161 @@ async function inspectTransaction(rowId) {
 }
 
 // ------------------------------------------
-// AGENTIC AI COPILOT
+// AGENTIC AI COPILOT & SUMMARY HISTORY
 // ------------------------------------------
+const AGENT_HISTORY_KEY = "sentinelpay_agent_summaries";
+let latestAgentReport = null;
+
+function escapeHtml(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getAgentHistory() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(AGENT_HISTORY_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveAgentSummary(entry) {
+    const history = getAgentHistory();
+    history.unshift(entry);
+    const trimmed = history.slice(0, 15);
+    try {
+        localStorage.setItem(AGENT_HISTORY_KEY, JSON.stringify(trimmed));
+    } catch {
+        // Ignore storage quota errors
+    }
+    renderAgentHistory();
+}
+
+function renderAgentHistory() {
+    const listEl = get("agentHistoryList");
+    const countEl = get("agentHistoryCount");
+    if (!listEl) return;
+
+    const history = getAgentHistory();
+    if (countEl) countEl.textContent = `${history.length} Saved`;
+
+    if (history.length === 0) {
+        listEl.innerHTML = `<p class="muted-hint">Run the agent or use the voice assistant to record investigation summaries here.</p>`;
+        return;
+    }
+
+    listEl.innerHTML = history.map((item, idx) => `
+        <div class="agent-history-item">
+            <div class="agent-history-head">
+                <div class="btn-row" style="justify-content:flex-start;">
+                    <span class="action-badge ${escapeHtml(item.action_code)}">${escapeHtml(item.action_code)}</span>
+                    <span class="chip">${escapeHtml((item.mode || "audit").toUpperCase())}</span>
+                    <span class="chip">${escapeHtml((item.lang || "en").toUpperCase())}</span>
+                </div>
+                <span class="mono">${escapeHtml(item.timestamp || "")}</span>
+            </div>
+            <div class="agent-history-prompt">Prompt: “${escapeHtml(item.prompt || "")}”</div>
+            <div class="agent-history-summary">${escapeHtml(item.summary || "")}</div>
+            <div class="agent-history-actions">
+                <button type="button" class="btn-ghost" onclick="speakHistorySummary(${idx})">🔊 Speak</button>
+                <button type="button" class="btn-secondary" onclick="copyHistorySummary(${idx})">📋 Copy</button>
+                ${item.target_id ? `<button type="button" class="btn-secondary" onclick="inspectTransaction(${Number(item.target_id)})">🔍 #${Number(item.target_id)}</button>` : ""}
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderSummaryHighlights(data) {
+    const box = get("agentSummaryHighlights");
+    if (!box) return;
+
+    const chips = [
+        `Mode: ${(data.mode || "audit").toUpperCase()}`,
+        `Lang: ${(data.language || currentLang).toUpperCase()}`,
+        `Action: ${data.action_code || "DONE"}`
+    ];
+    if (data.target_transaction) {
+        chips.push(`Tx: #${data.target_transaction.id}`);
+        chips.push(`Risk: ${Number(data.target_transaction.risk || 0).toFixed(2)}%`);
+        chips.push(`Amount: ${formatAmount(data.target_transaction.amount)}`);
+    }
+    if (data.anomalies && data.anomalies.length > 0) {
+        chips.push(`Top Anomaly: ${data.anomalies[0].feature} (${data.anomalies[0].value})`);
+    }
+    box.innerHTML = chips.map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join("");
+}
+
+function speakHistorySummary(idx) {
+    const item = getAgentHistory()[idx];
+    if (!item || !item.summary) return;
+    if (typeof voiceSpeak === "function") {
+        voiceSetReply(item.summary);
+        voiceSpeak(item.summary);
+    }
+}
+
+async function copyText(text) {
+    if (!text) return;
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast("Summary copied to clipboard.");
+    } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Summary copied.");
+    }
+}
+
+function copyHistorySummary(idx) {
+    const item = getAgentHistory()[idx];
+    if (item && item.summary) copyText(item.summary);
+}
+
+function downloadLatestReport() {
+    if (!latestAgentReport) {
+        showToast("Run the agent first to generate a report.");
+        return;
+    }
+    const r = latestAgentReport;
+    const lines = [
+        "SENTINELPAY — AGENTIC AI INVESTIGATION REPORT",
+        `Timestamp : ${r.timestamp}`,
+        `Language  : ${(r.lang || "en").toUpperCase()}`,
+        `Mode      : ${(r.mode || "audit").toUpperCase()}`,
+        `Prompt    : ${r.prompt}`,
+        `Action    : ${r.action_code} (${r.action_label || ""})`,
+        "",
+        "SUMMARY:",
+        r.summary,
+        "",
+        "REASONING TRACE:",
+        ...(r.steps || []).map((s, i) => `  ${i + 1}. [${s.phase}] ${s.tool || "planner"}: ${s.detail || s.observation || ""}`)
+    ];
+    if (r.anomalies && r.anomalies.length > 0) {
+        lines.push("", "TOP ANOMALOUS FEATURES:");
+        r.anomalies.forEach((a) => lines.push(`  - ${a.feature}: ${a.value}`));
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `agent_summary_${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded agent summary report.");
+}
+
 async function runAgent(promptText) {
     const prompt = (promptText || get("agentPromptInput")?.value || "").trim();
     if (!prompt) {
@@ -830,6 +990,30 @@ async function runAgent(promptText) {
         actionBadge.textContent = data.action_code || "DONE";
         actionBadge.className = `action-badge ${data.action_code || ""}`;
         summaryEl.textContent = data.summary || "";
+        renderSummaryHighlights(data);
+
+        const timestamp = new Date().toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        });
+        latestAgentReport = {
+            prompt,
+            lang: data.language || currentLang,
+            mode: data.mode || "audit",
+            action_code: data.action_code || "DONE",
+            action_label: data.action_label || "",
+            summary: data.summary || "",
+            steps: data.steps || [],
+            anomalies: data.anomalies || [],
+            target_id: data.target_transaction ? data.target_transaction.id : null,
+            timestamp
+        };
+        if (data.summary) {
+            saveAgentSummary(latestAgentReport);
+        }
 
         stepsList.innerHTML = (data.steps || []).map((step, idx) => `
             <div class="agent-step-card phase-${step.phase}">
@@ -1262,4 +1446,42 @@ document.addEventListener("DOMContentLoaded", () => {
     loadDashboard();
     loadHealth();
     initVoiceAgent();
+    renderAgentHistory();
+
+    if (get("agentSpeakSummaryBtn")) {
+        get("agentSpeakSummaryBtn").addEventListener("click", () => {
+            const text = get("agentSummaryText")?.textContent || "";
+            if (!text || text === "Waiting for investigation...") {
+                showToast("Run the agent first to get a summary.");
+                return;
+            }
+            if (typeof voiceSpeak === "function") {
+                voiceSetReply(text);
+                voiceSpeak(text);
+            }
+        });
+    }
+
+    if (get("agentCopySummaryBtn")) {
+        get("agentCopySummaryBtn").addEventListener("click", () => {
+            const text = latestAgentReport ? latestAgentReport.summary : "";
+            if (!text) {
+                showToast("Run the agent first to get a summary.");
+                return;
+            }
+            copyText(text);
+        });
+    }
+
+    if (get("agentDownloadSummaryBtn")) {
+        get("agentDownloadSummaryBtn").addEventListener("click", downloadLatestReport);
+    }
+
+    if (get("agentClearHistoryBtn")) {
+        get("agentClearHistoryBtn").addEventListener("click", () => {
+            localStorage.removeItem(AGENT_HISTORY_KEY);
+            renderAgentHistory();
+            showToast("Agent summary history cleared.");
+        });
+    }
 });

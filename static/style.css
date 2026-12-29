@@ -1136,7 +1136,76 @@ footer {
     font-size: 14px;
     line-height: 1.65;
     color: #dce6ff;
+    margin-bottom: 12px;
+}
+
+.agent-summary-card {
+    background: rgba(7, 13, 35, 0.78);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    border-radius: 12px;
+    padding: 14px;
     margin-bottom: 16px;
+}
+
+.agent-summary-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.agent-summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.agent-history-panel {
+    margin-top: 18px;
+}
+
+.agent-history-list {
+    display: grid;
+    gap: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.agent-history-item {
+    background: rgba(7, 13, 35, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 6px;
+}
+
+.agent-history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.agent-history-prompt {
+    font-size: 12px;
+    color: #9ae5ff;
+}
+
+.agent-history-summary {
+    font-size: 13px;
+    line-height: 1.55;
+    color: #e6edff;
+}
+
+.agent-history-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
 }
 
 .anomaly-list {

@@ -270,9 +270,30 @@
                         <h3 data-i18n="agent_decision">⚡ Autonomous Decision &amp; Explainability</h3>
                         <span class="action-badge" id="agentActionBadge">READY</span>
                     </div>
-                    <p id="agentSummaryText" class="agent-summary">Waiting for investigation...</p>
+                    <div class="agent-summary-card">
+                        <p id="agentSummaryText" class="agent-summary">Waiting for investigation...</p>
+                        <div class="agent-summary-meta" id="agentSummaryHighlights"></div>
+                        <div class="agent-summary-actions">
+                            <button type="button" class="btn-ghost" id="agentSpeakSummaryBtn">🔊 Speak</button>
+                            <button type="button" class="btn-secondary" id="agentCopySummaryBtn">📋 Copy</button>
+                            <button type="button" class="btn-secondary" id="agentDownloadSummaryBtn">⬇ Report (.txt)</button>
+                        </div>
+                    </div>
                     <div id="agentAnomaliesBox" class="anomaly-list"></div>
                     <div id="agentTargetActions" style="margin-top: 14px;"></div>
+                </div>
+            </div>
+
+            <div class="panel agent-history-panel">
+                <div class="panel-head">
+                    <h3 data-i18n="agent_summary_history">📜 Agent Given Summaries</h3>
+                    <div class="btn-row">
+                        <span class="chip" id="agentHistoryCount">0 Saved</span>
+                        <button type="button" class="btn-secondary" id="agentClearHistoryBtn">Clear</button>
+                    </div>
+                </div>
+                <div id="agentHistoryList" class="agent-history-list">
+                    <p class="muted-hint">Run the agent or use the voice assistant to record investigation summaries here.</p>
                 </div>
             </div>
         </section>
