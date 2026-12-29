@@ -242,6 +242,7 @@
 
                 <form id="agentForm" class="agent-prompt-bar">
                     <input type="text" id="agentPromptInput" placeholder="Ask the agent (e.g. 'Audit top fraud outliers', 'Inspect #176050', 'Analyze fraud trend')..." required>
+                    <button type="button" class="btn-ghost" id="agentVoiceBtn" title="Speak to Agent">🎙️ Speak</button>
                     <button type="submit" class="upload" id="agentRunBtn" data-i18n="agent_run">🚀 Run Agent</button>
                 </form>
 
@@ -573,6 +574,39 @@
             SentinelPay — Credit Card Fraud Detection System | AI Powered Security Dashboard
         </footer>
     </main>
+</div>
+
+<!-- FLOATING VOICE AGENT -->
+<div class="voice-agent" id="voiceAgent">
+    <div class="voice-panel" id="voicePanel">
+        <div class="voice-panel-head">
+            <div class="voice-title">
+                <span class="pulse-dot"></span>
+                <strong id="voiceTitle">Voice AI Agent</strong>
+            </div>
+            <div class="voice-head-btns">
+                <button type="button" class="voice-icon-btn" id="voiceMuteBtn" title="Mute/Unmute Voice Reply">🔊</button>
+                <button type="button" class="voice-icon-btn" id="voiceStopSpeakBtn" title="Stop Speaking">⏹</button>
+                <button type="button" class="voice-icon-btn" id="voiceCloseBtn" title="Minimize">✕</button>
+            </div>
+        </div>
+        <div class="voice-wave" id="voiceWave">
+            <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="voice-status" id="voiceStatus">Click the mic and speak a command</p>
+        <div class="voice-transcript" id="voiceTranscript"></div>
+        <div class="voice-reply" id="voiceReply"></div>
+        <div class="voice-tips">
+            <button type="button" class="voice-tip" data-vcmd="Audit high-risk fraud outliers">Audit fraud</button>
+            <button type="button" class="voice-tip" data-vcmd="Inspect transaction 176050">Inspect #176050</button>
+            <button type="button" class="voice-tip" data-vcmd="Open analytics">Analytics</button>
+            <button type="button" class="voice-tip" data-vcmd="Open transactions">Transactions</button>
+        </div>
+    </div>
+
+    <button type="button" class="voice-fab" id="voiceFabBtn" title="Voice AI Agent">
+        <span id="voiceFabIcon">🎙️</span>
+    </button>
 </div>
 
 <div id="toast" class="toast"></div>

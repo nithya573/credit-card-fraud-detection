@@ -1176,6 +1176,199 @@ footer {
     }
 }
 
+/* FLOATING VOICE AGENT */
+.voice-agent {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 980;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.voice-fab {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid rgba(130, 200, 255, 0.6);
+    background: linear-gradient(135deg, #1d7fff, #7e3ff2);
+    color: #fff;
+    font-size: 26px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(45, 118, 255, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.voice-fab:hover {
+    transform: scale(1.06);
+}
+
+.voice-fab.listening {
+    background: linear-gradient(135deg, #ff4567, #a820ff);
+    border-color: rgba(255, 150, 175, 0.9);
+    animation: voicePulse 1.2s infinite ease-in-out;
+}
+
+.voice-fab.speaking {
+    background: linear-gradient(135deg, #1fe39b, #1d7fff);
+    border-color: rgba(140, 255, 210, 0.9);
+}
+
+@keyframes voicePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 103, 0.55), 0 10px 28px rgba(255, 69, 103, 0.4); }
+    50% { box-shadow: 0 0 0 14px rgba(255, 69, 103, 0), 0 10px 28px rgba(255, 69, 103, 0.55); }
+}
+
+.voice-panel {
+    width: 320px;
+    max-width: calc(100vw - 36px);
+    background: rgba(8, 14, 38, 0.95);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--border-bright);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    display: none;
+}
+
+.voice-panel.open {
+    display: block;
+    animation: fadeIn 0.2s ease;
+}
+
+.voice-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.voice-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.voice-head-btns {
+    display: flex;
+    gap: 6px;
+}
+
+.voice-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.voice-wave {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    margin-bottom: 8px;
+}
+
+.voice-wave span {
+    width: 4px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--blue);
+    opacity: 0.45;
+    transition: height 0.2s ease;
+}
+
+.voice-panel.listening .voice-wave span,
+.voice-panel.speaking .voice-wave span {
+    opacity: 1;
+    animation: waveBar 0.8s infinite ease-in-out;
+}
+
+.voice-panel.listening .voice-wave span { background: var(--red); }
+.voice-panel.speaking .voice-wave span { background: var(--green); }
+
+.voice-wave span:nth-child(2) { animation-delay: 0.1s; }
+.voice-wave span:nth-child(3) { animation-delay: 0.2s; }
+.voice-wave span:nth-child(4) { animation-delay: 0.3s; }
+.voice-wave span:nth-child(5) { animation-delay: 0.4s; }
+
+@keyframes waveBar {
+    0%, 100% { height: 7px; }
+    50% { height: 24px; }
+}
+
+.voice-status {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+
+.voice-transcript {
+    font-size: 12px;
+    color: #9ae5ff;
+    background: rgba(34, 184, 255, 0.08);
+    border: 1px solid rgba(34, 184, 255, 0.22);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    min-height: 20px;
+    display: none;
+}
+
+.voice-transcript.show { display: block; }
+
+.voice-reply {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #e4ebff;
+    background: rgba(31, 227, 155, 0.08);
+    border: 1px solid rgba(31, 227, 155, 0.25);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    display: none;
+}
+
+.voice-reply.show { display: block; }
+
+.voice-tips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.voice-tip {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: #c5d1ff;
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.voice-tip:hover {
+    border-color: var(--blue);
+    color: #fff;
+}
+
+/* Move toast slightly above floating voice button */
+.toast {
+    right: 96px;
+    bottom: 28px;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
     .charts,

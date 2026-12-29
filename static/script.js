@@ -843,11 +843,263 @@ async function runAgent(promptText) {
                 </button>
             `;
         }
+
+        if (data.summary && typeof voiceSpeak === "function") {
+            voiceSetReply(data.summary);
+            if (voiceState.triggeredByVoice) {
+                voiceSpeak(data.summary);
+                voiceState.triggeredByVoice = false;
+            }
+        }
     } catch (err) {
         modeChip.textContent = "Error";
         summaryEl.textContent = err.message;
         showToast(err.message);
+        voiceState.triggeredByVoice = false;
     }
+}
+
+// ------------------------------------------
+// ADVANCED MULTILINGUAL VOICE AGENT
+// ------------------------------------------
+const VOICE_LOCALES = {
+    en: "en-IN",
+    hi: "hi-IN",
+    ta: "ta-IN",
+    es: "es-ES",
+    fr: "fr-FR",
+    ja: "ja-JP"
+};
+
+const voiceState = {
+    recognition: null,
+    listening: false,
+    muted: false,
+    triggeredByVoice: false
+};
+
+function voiceSetStatus(text, mode = "idle") {
+    const statusEl = get("voiceStatus");
+    const panel = get("voicePanel");
+    const fab = get("voiceFabBtn");
+    const icon = get("voiceFabIcon");
+
+    if (statusEl) statusEl.textContent = text;
+    if (panel) {
+        panel.classList.toggle("listening", mode === "listening");
+        panel.classList.toggle("speaking", mode === "speaking");
+    }
+    if (fab) {
+        fab.classList.toggle("listening", mode === "listening");
+        fab.classList.toggle("speaking", mode === "speaking");
+    }
+    if (icon) {
+        icon.textContent = mode === "listening" ? "🔴" : (mode === "speaking" ? "🔊" : "🎙️");
+    }
+}
+
+function voiceSetTranscript(text) {
+    const el = get("voiceTranscript");
+    if (!el) return;
+    el.textContent = text ? `“${text}”` : "";
+    el.classList.toggle("show", Boolean(text));
+}
+
+function voiceSetReply(text) {
+    const el = get("voiceReply");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.toggle("show", Boolean(text));
+}
+
+function voiceStopSpeaking() {
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+    if (!voiceState.listening) {
+        voiceSetStatus("Click the mic and speak a command", "idle");
+    }
+}
+
+function voiceSpeak(text) {
+    if (voiceState.muted || !("speechSynthesis" in window) || !text) return;
+
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const locale = VOICE_LOCALES[currentLang] || "en-IN";
+    utter.lang = locale;
+    utter.rate = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const matched = voices.find((v) => v.lang.toLowerCase().startsWith(currentLang))
+        || voices.find((v) => v.lang.toLowerCase().startsWith(locale.toLowerCase()));
+    if (matched) utter.voice = matched;
+
+    utter.onstart = () => voiceSetStatus("Speaking response...", "speaking");
+    utter.onend = () => {
+        if (!voiceState.listening) voiceSetStatus("Click the mic and speak a command", "idle");
+    };
+    utter.onerror = () => {
+        if (!voiceState.listening) voiceSetStatus("Click the mic and speak a command", "idle");
+    };
+
+    window.speechSynthesis.speak(utter);
+}
+
+function handleVoiceCommand(rawText) {
+    const text = (rawText || "").trim();
+    if (!text) return;
+    const lower = text.toLowerCase();
+
+    voiceSetTranscript(text);
+
+    // Language switch voice commands
+    const langCommands = [
+        { code: "hi", words: ["hindi", "हिन्दी", "हिंदी"] },
+        { code: "ta", words: ["tamil", "தமிழ்"] },
+        { code: "es", words: ["spanish", "español"] },
+        { code: "fr", words: ["french", "français"] },
+        { code: "ja", words: ["japanese", "日本語"] },
+        { code: "en", words: ["english"] }
+    ];
+    if (lower.includes("switch") || lower.includes("language") || lower.includes("change to")) {
+        for (const entry of langCommands) {
+            if (entry.words.some((w) => lower.includes(w))) {
+                applyLanguage(entry.code);
+                const msg = `Switched language to ${entry.code.toUpperCase()}.`;
+                voiceSetReply(msg);
+                voiceSpeak(msg);
+                return;
+            }
+        }
+    }
+
+    // Navigation voice commands
+    const navCommands = [
+        { view: "dashboard", words: ["dashboard", "home", "overview"] },
+        { view: "transactions", words: ["open transactions", "show transactions", "transactions"] },
+        { view: "analytics", words: ["open analytics", "show analytics", "analytics"] },
+        { view: "detection", words: ["live detection", "live scan", "scanner", "detection"] },
+        { view: "dataset", words: ["dataset", "data info", "model info"] },
+        { view: "about", words: ["about", "health", "system status"] },
+        { view: "agent", words: ["open agent", "copilot", "ai agent"] }
+    ];
+    for (const cmd of navCommands) {
+        if (cmd.words.some((w) => lower.includes(w)) && !lower.includes("audit") && !lower.includes("inspect") && !lower.includes("analyze") && !lower.includes("trend")) {
+            switchView(cmd.view);
+            const msg = `Opened ${cmd.view}.`;
+            voiceSetReply(msg);
+            voiceSpeak(msg);
+            return;
+        }
+    }
+
+    // Otherwise run autonomous Agentic AI investigation and speak result
+    if (get("agentPromptInput")) get("agentPromptInput").value = text;
+    switchView("agent");
+    voiceState.triggeredByVoice = true;
+    voiceSetStatus("Agent investigating...", "speaking");
+    runAgent(text);
+}
+
+function toggleVoiceListening() {
+    const panel = get("voicePanel");
+    if (panel) panel.classList.add("open");
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+        voiceSetStatus("Voice input not supported in this browser. Try Chrome or Edge.", "idle");
+        showToast("SpeechRecognition is not supported in this browser.");
+        return;
+    }
+
+    if (voiceState.listening && voiceState.recognition) {
+        voiceState.recognition.stop();
+        return;
+    }
+
+    voiceStopSpeaking();
+
+    const recognition = new SpeechRec();
+    recognition.lang = VOICE_LOCALES[currentLang] || "en-IN";
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    voiceState.recognition = recognition;
+
+    recognition.onstart = () => {
+        voiceState.listening = true;
+        voiceSetStatus(`Listening (${recognition.lang})...`, "listening");
+    };
+
+    recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        voiceSetTranscript(transcript);
+        if (event.results[event.results.length - 1].isFinal) {
+            handleVoiceCommand(transcript);
+        }
+    };
+
+    recognition.onerror = (event) => {
+        voiceState.listening = false;
+        voiceSetStatus(`Mic error: ${event.error}`, "idle");
+    };
+
+    recognition.onend = () => {
+        voiceState.listening = false;
+        if (!window.speechSynthesis || !window.speechSynthesis.speaking) {
+            voiceSetStatus("Click the mic and speak a command", "idle");
+        }
+    };
+
+    recognition.start();
+}
+
+function initVoiceAgent() {
+    const fab = get("voiceFabBtn");
+    const panel = get("voicePanel");
+    const closeBtn = get("voiceCloseBtn");
+    const muteBtn = get("voiceMuteBtn");
+    const stopBtn = get("voiceStopSpeakBtn");
+    const agentVoiceBtn = get("agentVoiceBtn");
+
+    if (fab) {
+        fab.addEventListener("click", () => {
+            if (panel && !panel.classList.contains("open")) {
+                panel.classList.add("open");
+            }
+            toggleVoiceListening();
+        });
+    }
+
+    if (agentVoiceBtn) {
+        agentVoiceBtn.addEventListener("click", toggleVoiceListening);
+    }
+
+    if (closeBtn && panel) {
+        closeBtn.addEventListener("click", () => panel.classList.remove("open"));
+    }
+
+    if (muteBtn) {
+        muteBtn.addEventListener("click", () => {
+            voiceState.muted = !voiceState.muted;
+            muteBtn.textContent = voiceState.muted ? "🔇" : "🔊";
+            if (voiceState.muted) voiceStopSpeaking();
+            showToast(voiceState.muted ? "Voice reply muted." : "Voice reply enabled.");
+        });
+    }
+
+    if (stopBtn) {
+        stopBtn.addEventListener("click", voiceStopSpeaking);
+    }
+
+    document.querySelectorAll(".voice-tip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            handleVoiceCommand(btn.dataset.vcmd);
+        });
+    });
 }
 
 // ------------------------------------------
@@ -987,4 +1239,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadDashboard();
     loadHealth();
+    initVoiceAgent();
 });
